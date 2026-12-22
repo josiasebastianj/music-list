@@ -123,6 +123,31 @@ On a fresh clone, `npx tsc --noEmit` needs `npm run dev`, `npm run build` or `np
 | `/library/[id]` | logged in | One library song |
 | `/themes` | logged in | Themes |
 | `/library/upload` | logged in | Redirects to `/library/new` |
+| `POST /api/library/songs` | API token | Adds one or more songs to the library (`Authorization: Bearer <token>`) |
+
+## Library API
+
+To add songs programmatically without a browser login or `service_role` key:
+
+1. Run `supabase/migrations/008_api_tokens.sql` in the Supabase SQL Editor.
+2. Generate a random token on your machine and store only its SHA-256 hash in `public.api_tokens` (see the SQL examples at the bottom of `008_api_tokens.sql`).
+3. Call `POST /api/library/songs` with `Authorization: Bearer <token>`:
+
+   ```bash
+   curl -X POST http://localhost:3000/api/library/songs \
+     -H "Authorization: Bearer <TOKEN>" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "content": "Way Maker\nKey: E\nTempo: 68\nTime: 4/4\n\nVerse 1:\nE       B\nYou are here",
+       "artist": "Sinach",
+       "url": "https://youtu.be/example",
+       "themes": ["Worship"]
+     }'
+   ```
+
+   `content` accepts either ChordPro or plain chords-above-lyrics text. Optional overrides: `title`, `artist`, `key`, `rhythm`, `bpm`, `url`, `themes` (existing theme names, case-insensitive) and `themeIds` (theme UUIDs). To send multiple songs in one call (up to 50), wrap them in `{ "songs": [ ... ] }`.
+
+   To revoke a token, set `revoked_at = now()` on its row in `public.api_tokens`.
 
 ## Project layout
 
